@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>CDISC checker</title>
+<meta name="description" content="Check SDTM datasets and define.xml in your browser. Your files are never uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23b9d2c5'%3E%3Cpath d='M2 2h8v8H2zM12 2h8v8h-8zM2 12h8v8H2zM22 12h8v8h-8zM12 22h8v8h-8zM22 22h8v8h-8z'/%3E%3C/g%3E%3Cg fill='%231d5b45'%3E%3Cpath d='M22 2h8v8h-8zM2 22h8v8H2z'/%3E%3C/g%3E%3Cpath d='M12 12h8v8h-8z' fill='%23b3261e'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--bg:#fff;--band:#eef3ef;--ink:#18221d;--soft:#55635b;--line:#d6dfd9;--deep:#1d5b45;--on:#fff;--clean:#c3d8cc;--error:#b3261e;--warning:#c27803;--note:#54779a;--pick:#18221d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111815;--band:#1a2420;--ink:#e7eeea;--soft:#a3b3aa;--line:#2f3d36;--deep:#86c8ac;--on:#111815;--clean:#35493f;--error:#ff8a80;--warning:#f0b04a;--note:#8fb4d8;--pick:#fff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111815;--band:#1a2420;--ink:#e7eeea;--soft:#a3b3aa;--line:#2f3d36;--deep:#86c8ac;--on:#111815;--clean:#35493f;--error:#ff8a80;--warning:#f0b04a;--note:#8fb4d8;--pick:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Candara,"Gill Sans Nova","Segoe UI",Seravek,Ubuntu,"Helvetica Neue",sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--note);outline-offset:2px}
+.in{max-width:1080px;margin:auto;padding:0 20px}
+header .in{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:18px;padding-bottom:14px}
+h1{font-size:1.25rem;margin:0 auto 0 0;font-weight:700;letter-spacing:-.01em}
+.link{background:none;border:0;padding:8px 2px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.go{background:var(--deep);color:var(--on);border:0;border-radius:3px;padding:11px 22px;font-weight:700;min-height:46px}
+#start{padding:min(9vh,80px) 0 40px}#start h2{font-size:clamp(1.9rem,5.4vw,3.1rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 16px;max-width:17ch;font-weight:700}
+#start>p{max-width:58ch;margin:0 0 26px;font-size:1.0625rem;color:var(--soft)}
+#zone{border:2px dashed var(--deep);background:var(--band);padding:34px 28px;display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center}
+#zone p{margin:0;flex:1 1 260px}.drop #zone,.drop #work{outline:4px solid var(--deep);outline-offset:4px}
+.safe{margin-top:18px!important;font-size:.95rem!important}
+#busy{min-height:1.5em;margin:0;color:var(--soft)}#bad p{margin:6px 0;border-left:4px solid var(--error);padding:6px 12px;background:var(--band);overflow-wrap:anywhere}
+.head{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;padding-bottom:18px}.head>div:first-child{flex:1 1 380px}
+#sum{font-size:clamp(1.7rem,4.5vw,2.5rem);letter-spacing:-.02em;line-height:1.1;margin:0 0 6px;font-weight:700}#sub{margin:0;color:var(--soft);max-width:62ch}
+label{font-size:.875rem;color:var(--soft)}select,input[type=search]{display:block;margin-top:3px;background:var(--bg);color:var(--ink);border:1px solid #829188;border-radius:3px;padding:8px 10px;min-height:44px;width:100%}
+.sel{display:flex;gap:12px}
+#notes p{margin:0 0 10px;font-size:.93rem;color:var(--soft);max-width:80ch}
+#mapbox{background:var(--band);padding:14px 0 18px;margin-bottom:22px}.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.84rem;color:var(--soft);margin:0 0 8px}.key i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.ds{display:grid;grid-template-columns:minmax(190px,270px) 92px 1fr;gap:2px 14px;align-items:center;padding:3px 0}
+.dn{background:none;border:0;text-align:left;padding:5px 8px 5px 0;min-height:36px;line-height:1.25}.dn span{color:var(--soft);font-size:.875rem}.dn:hover strong,.dn.on strong{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.rc{font-size:.84rem;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cells{display:flex;flex-wrap:wrap;gap:3px}.c{width:18px;height:22px;padding:0;border:0;border-radius:1px;background:var(--clean)}
+.c.error,.key .error{background:var(--error)}.c.warning,.key .warning{background:var(--warning)}.c.note,.key .note{background:var(--note)}.key .clean{background:var(--clean)}
+.c.miss,.key .miss{background:repeating-linear-gradient(135deg,currentColor 0 2px,transparent 2px 5px);border:2px solid currentColor}.c.miss.error{color:var(--error)}.c.miss.warning{color:var(--warning)}.key .miss{color:var(--soft)}
+.c:hover,.c.on{outline:2px solid var(--pick);outline-offset:1px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}.tools label{flex:1 1 200px}
+footer.in{padding-top:30px;padding-bottom:40px}.sev{display:inline-flex;align-items:center;background:none;border:1px solid var(--line);border-radius:3px;padding:8px 12px 8px 9px;min-height:44px;color:var(--soft);text-decoration:line-through}.sev[aria-pressed=true]{color:var(--ink);text-decoration:none;border-color:#829188}
+.m{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:2px;color:var(--bg);font:700 .8rem/1 sans-serif;margin-right:7px;flex:none}
+.error .m,.m.error{background:var(--error)}.warning .m,.m.warning{background:var(--warning)}.note .m,.m.note{background:var(--note)}.sev[aria-pressed=false] .m{opacity:.4}
+ul{list-style:none;margin:14px 0 0;padding:0;border-top:2px solid var(--ink)}#list li{border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:21px 1fr 170px 104px;gap:4px 14px;width:100%;background:none;border:0;text-align:left;padding:10px 6px;align-items:start;min-height:46px}.row:hover,.open{background:var(--band)}
+.t b{font-weight:600}.t small{display:block;color:var(--soft);font-size:.9rem;overflow-wrap:anywhere}.w{font-weight:600;overflow-wrap:anywhere}.n{text-align:right;color:var(--soft);font-size:.9rem;font-variant-numeric:tabular-nums}
+.d{padding:0 6px 16px 41px}.d p{margin:0 0 10px;max-width:70ch}.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}th{text-align:left;font-weight:600;color:var(--soft)}td,th{border-bottom:1px solid var(--line);padding:5px 16px 5px 0;vertical-align:top}td:first-child{font-variant-numeric:tabular-nums}td:last-child{overflow-wrap:anywhere}td em{color:var(--soft)}
+.none{padding:22px 6px}.q{color:var(--soft);font-size:.9rem}
+#about{background:var(--band);padding:20px 0;margin-bottom:20px}#about h2{font-size:1.2rem;margin:0 0 8px}#about h3{font-size:1rem;margin:14px 0 2px}#about p,#about ul{max-width:72ch;margin:0 0 8px;border:0}#about ul{list-style:disc;padding-left:20px}
+footer{color:var(--soft);font-size:.875rem;padding:30px 0 40px}a{color:inherit}
+@media(max-width:700px){.in{padding:0 14px}.ds{grid-template-columns:1fr auto;padding:7px 0}.cells{grid-column:1/3}.c{width:20px;height:24px}.row{grid-template-columns:21px 1fr auto}.w{grid-column:2;grid-row:2}.n{grid-column:3;grid-row:1}.d{padding-left:6px}.sel{width:100%}.sel label{flex:1}.sev{padding:8px}}
+#results{display:none}.has #results{display:block}.acts{margin-bottom:20px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+</style></head><body>
+<header><div class="in"><h1>CDISC checker</h1><button class="link" data-act="about" aria-expanded="false" aria-controls="about">What it checks</button></div></header>
+<section id="about" hidden><div class="in"><h2>What it checks</h2>
+<p>This is a quick check before full validation. It does not replace Pinnacle 21, CDISC CORE or a regulator’s own rules, and it is not validated software.</p>
+<h3>Datasets</h3><p>Required and expected variables, names, labels, types, text length, dates, study days, sequence numbers, repeated records, test codes, visits, results, seriousness flags, supplemental records, subjects missing from DM, and controlled terms.</p>
+<h3>define.xml</h3><p>Datasets, variables, labels, types, lengths, mandatory flags, keys, codelists and broken links, compared with the data. Rules set for single values (value-level metadata) are not checked.</p>
+<h3>Not checked</h3><ul><li>MedDRA and WHODrug coding, which need a licence</li><li>ADaM, SEND, RELREC links and trial design logic</li><li>Codelists for standard results (--STRESC)</li></ul>
+<h3>Where the rules come from</h3><p>Variables and controlled terms come from CDISC’s open-source rules engine. The checks are this tool’s own, so its rule names won’t match other tools.</p></div></section>
+<main class="in">
+<section id="start"><h2>Check your SDTM files before you send them</h2><p>Open your datasets and define.xml. You get a list of what is wrong, where it is and how to fix it.</p>
+<div id="zone"><p>Drop <strong>.xpt</strong>, <strong>.csv</strong> and <strong>define.xml</strong> files here. Open them together so they can be compared.</p><button class="go" data-act="open">Open files</button><button class="link" data-act="sample">Try the sample study</button></div>
+<p class="safe">Your files stay on this computer. The page blocks its own network access, so it can’t send them anywhere.</p></section>
+<input type="file" id="pick" multiple accept=".xpt,.csv,.xml" hidden><p id="busy" role="status"></p><div id="bad"></div>
+<section id="work" hidden><div class="head"><div><h2 id="sum"></h2><p id="sub"></p></div><div class="sel"><label>Standard<select id="ig"></select></label><label>Terminology<select id="ct"></select></label></div></div>
+<div id="notes"></div>
+<div class="acts"><button class="go" data-act="open">Add files</button> <button class="link" data-act="csv">Download issues (CSV)</button> <button class="link" data-act="reset">Start over</button></div></section>
+</main>
+<div id="results"><div id="mapbox"><div class="in"><p class="key"><span>Each block is a variable. Choose one to see its issues.</span><span><i class="error"></i>Error</span><span><i class="warning"></i>Warning</span><span><i class="note"></i>Note</span><span><i class="miss"></i>Missing</span><span><i class="clean"></i>No issue</span></p><div id="map"></div></div></div>
+<div class="in"><div class="tools"><button class="sev" data-sev="error" aria-pressed="true"><i class="m error">✕</i><span></span></button><button class="sev" data-sev="warning" aria-pressed="true"><i class="m warning">!</i><span></span></button><button class="sev" data-sev="note" aria-pressed="true"><i class="m note">i</i><span></span></button><label>Find<input type="search" id="find" autocomplete="off"></label></div><button class="link" id="clear" hidden></button><ul id="list"></ul></div></div>
+<footer class="in">Standards data: <a href="https://github.com/cdisc-org/cdisc-rules-engine">CDISC Open Rules Engine</a>, © CDISC, MIT licence. Controlled terminology is published by NCI EVS. This tool is not made or endorsed by CDISC.</footer>
+<script type="application/json" id="std">/*STD*/</script><script type="application/json" id="sample">/*SAMPLE*/</script>
+<script id="core">
+/*CORE*/
+</script><script>
+/*APP*/
+</script></body></html>
